@@ -13,10 +13,6 @@ export class UserRepository {
     return UserModel.findOne({ email: email.toLowerCase() }).exec();
   }
 
-  findById(id: string): Promise<UserDocument | null> {
-    return UserModel.findById(id).exec();
-  }
-
   create(data: CreateUserData): Promise<UserDocument> {
     return UserModel.create(data);
   }

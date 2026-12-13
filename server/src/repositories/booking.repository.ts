@@ -30,8 +30,4 @@ export class BookingRepository {
   async cancelAllForEvent(eventId: string, at: Date): Promise<void> {
     await BookingModel.updateMany({ event: eventId, status: 'confirmed' }, { $set: { status: 'cancelled', cancelledAt: at } });
   }
-
-  async deleteById(id: string): Promise<void> {
-    await BookingModel.findByIdAndDelete(id);
-  }
 }
