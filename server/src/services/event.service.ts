@@ -1,0 +1,82 @@
+import type { EventCategory, EventDocument } from '../models/event.model';
+import type { EventRepository } from '../repositories/event.repository';
+import { ConflictError, NotFoundError } from '../utils/errors';
+import type { CreateEventInput, UpdateEventInput } from '../validators/event.validators';
+
+export interface EventDto {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  venue: string;
+  category: EventCategory;
+  dateTime: string;
+  price: number;
+  seatsAvailable: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export function toEventDto(event: EventDocument): EventDto {
+  return {
+    id: event.id,
+    code: event.code,
+    name: event.name,
+    description: event.description ?? '',
+    venue: event.venue,
+    category: event.category,
+    dateTime: event.dateTime.toISOString(),
+    price: event.price,
+    seatsAvailable: event.seatsAvailable,
+    createdAt: event.createdAt.toISOString(),
+    updatedAt: event.updatedAt.toISOString(),
+  };
+}
+
+export const eventNotFound = () => new NotFoundError('Event not found', 'EVENT_NOT_FOUND');
+const duplicateCode = (code: string) =>
+  new ConflictError(`An event with code "${code}" already exists`, 'DUPLICATE_EVENT_CODE');
+
+/** Event catalogue management. Times come from an injectable clock for testability. */
+export class EventService {
+  constructor(
+    private readonly events: EventRepository,
+    private readonly now: () => Date = () => new Date(),
+  ) {}
+
+  async listUpcoming(includePast = false): Promise<EventDto[]> {
+    const filter = includePast ? {} : { dateTime: { $gt: this.now() } };
+    return (await this.events.find(filter)).map(toEventDto);
+  }
+
+  async getById(id: string): Promise<EventDto> {
+    const event = await this.events.findById(id);
+    if (!event) throw eventNotFound();
+    return toEventDto(event);
+  }
+
+  async create(input: CreateEventInput): Promise<EventDto> {
+    if (await this.events.findByCode(input.code)) throw duplicateCode(input.code);
+    return toEventDto(await this.events.create(input));
+  }
+
+  async update(id: string, input: UpdateEventInput): Promise<EventDto> {
+    if (input.code) {
+      const holder = await this.events.findByCode(input.code);
+      if (holder && holder.id !== id) throw duplicateCode(input.code);
+    }
+    const event = await this.events.update(id, input);
+    if (!event) throw eventNotFound();
+    return toEventDto(event);
+  }
+
+  async delete(id: string): Promise<void> {
+    if (!(await this.events.delete(id))) throw eventNotFound();
+  }
+
+  async addSeats(id: string, seats: number): Promise<EventDto> {
+    const event = await this.events.incrementSeats(id, seats);
+    if (!event) throw eventNotFound();
+    return toEventDto(event);
+  }
+}
