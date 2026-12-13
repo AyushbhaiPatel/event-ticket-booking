@@ -8,7 +8,9 @@ import { LoginPage } from './LoginPage';
 vi.mock('../api/auth', () => ({ authApi: { login: vi.fn(), register: vi.fn() } }));
 
 describe('LoginPage', () => {
-  beforeEach(() => vi.mocked(authApi.login).mockReset());
+  beforeEach(() => {
+    vi.mocked(authApi.login).mockReset();
+  });
 
   it('logs the user in and takes them to the events page', async () => {
     vi.mocked(authApi.login).mockResolvedValue(userSession);
@@ -23,7 +25,9 @@ describe('LoginPage', () => {
   });
 
   it('shows the server error when credentials are wrong', async () => {
-    vi.mocked(authApi.login).mockRejectedValue(new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password'));
+    vi.mocked(authApi.login).mockImplementation(async () => {
+      throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+    });
     renderWithProviders(<LoginPage />, { route: '/login', path: '/login' });
 
     await userEvent.type(screen.getByLabelText(/email/i), 'asha@example.com');

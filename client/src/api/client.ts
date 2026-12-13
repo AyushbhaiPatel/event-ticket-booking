@@ -22,6 +22,13 @@ export function setAuthToken(token: string | null): void {
   authToken = token;
 }
 
+let onUnauthorized: (() => void) | null = null;
+
+/** Registers what to do when a token is rejected (expired or invalid): usually log out. */
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler;
+}
+
 interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
@@ -49,6 +56,7 @@ export async function apiRequest<T>(path: string, { method = 'GET', body }: Requ
   const payload = await response.json().catch(() => null);
   if (!response.ok) {
     const error = payload?.error;
+    if (response.status === 401 && authToken) onUnauthorized?.();
     throw new ApiError(
       response.status,
       error?.code ?? 'UNKNOWN_ERROR',
