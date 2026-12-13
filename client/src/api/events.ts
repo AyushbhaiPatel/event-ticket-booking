@@ -1,11 +1,19 @@
 import { apiRequest } from './client';
 import type { Booking, EventFilters, EventInput, EventItem, EventUpdate } from './types';
 
-function toQuery(filters: EventFilters): string {
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Date-only filters cover whole local days: "from" starts at 00:00, "to" ends at 23:59:59. */
+function toIsoBoundary(value: string, edge: 'from' | 'to'): string {
+  if (!DATE_ONLY.test(value)) return new Date(value).toISOString();
+  return new Date(`${value}T${edge === 'from' ? '00:00:00' : '23:59:59.999'}`).toISOString();
+}
+
+export function toQuery(filters: EventFilters): string {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filters)) {
     if (value === undefined || value === '') continue;
-    params.set(key, key === 'from' || key === 'to' ? new Date(value).toISOString() : String(value));
+    params.set(key, key === 'from' || key === 'to' ? toIsoBoundary(value, key) : String(value));
   }
   const query = params.toString();
   return query ? `?${query}` : '';
