@@ -1,8 +1,10 @@
-import type { EventCategory, EventDocument } from '../models/event.model';
+import type { FilterQuery } from 'mongoose';
+import type { Event, EventCategory, EventDocument } from '../models/event.model';
 import type { EventRepository } from '../repositories/event.repository';
 import { ConflictError, NotFoundError } from '../utils/errors';
 import { isDuplicateKeyError } from '../utils/mongo-errors';
-import type { CreateEventInput, UpdateEventInput } from '../validators/event.validators';
+import { escapeRegex } from '../utils/regex';
+import type { CreateEventInput, SearchEventsQuery, UpdateEventInput } from '../validators/event.validators';
 
 export interface EventDto {
   id: string;
@@ -54,6 +56,25 @@ export class EventService {
 
   async listUpcoming(includePast = false): Promise<EventDto[]> {
     const filter = includePast ? {} : { dateTime: { $gt: this.now() } };
+    return (await this.events.find(filter)).map(toEventDto);
+  }
+
+  /** Searches upcoming events only: events that already started are never offered. */
+  async search(query: SearchEventsQuery): Promise<EventDto[]> {
+    const now = this.now();
+    const from = query.from && query.from > now ? query.from : now;
+    const filter: FilterQuery<Event> = { dateTime: { $gt: now, $gte: from, ...(query.to && { $lte: query.to }) } };
+
+    if (query.name) filter.name = { $regex: escapeRegex(query.name), $options: 'i' };
+    if (query.venue) filter.venue = { $regex: escapeRegex(query.venue), $options: 'i' };
+    if (query.category) filter.category = query.category;
+    if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+      filter.price = {
+        ...(query.minPrice !== undefined && { $gte: query.minPrice }),
+        ...(query.maxPrice !== undefined && { $lte: query.maxPrice }),
+      };
+    }
+
     return (await this.events.find(filter)).map(toEventDto);
   }
 

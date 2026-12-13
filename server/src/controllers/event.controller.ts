@@ -9,6 +9,10 @@ export class EventController {
     res.json({ events: await this.events.listUpcoming(includePast) });
   };
 
+  search: RequestHandler = async (_req, res) => {
+    res.json({ events: await this.events.search(res.locals.query) });
+  };
+
   getById: RequestHandler = async (_req, res) => {
     res.json({ event: await this.events.getById(res.locals.params.id) });
   };

@@ -54,3 +54,37 @@ export const listEventsQuerySchema = z.object({
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+const optionalText = z.string().trim().max(120).optional().transform((value) => value || undefined);
+const optionalPrice = (label: string) =>
+  z.coerce
+    .number({ invalid_type_error: `${label} must be a number` })
+    .min(0, `${label} cannot be negative`)
+    .optional();
+const optionalDate = (label: string) =>
+  z.coerce.date({ errorMap: () => ({ message: `${label} must be a valid date` }) }).optional();
+
+export const searchEventsQuerySchema = z
+  .object({
+    name: optionalText,
+    venue: optionalText,
+    category: z
+      .enum(EVENT_CATEGORIES, {
+        errorMap: () => ({ message: `Category must be one of: ${EVENT_CATEGORIES.join(', ')}` }),
+      })
+      .optional(),
+    from: optionalDate('From date'),
+    to: optionalDate('To date'),
+    minPrice: optionalPrice('Minimum price'),
+    maxPrice: optionalPrice('Maximum price'),
+  })
+  .refine((q) => !(q.from && q.to) || q.from <= q.to, {
+    message: 'From date must be before To date',
+    path: ['from'],
+  })
+  .refine((q) => q.minPrice === undefined || q.maxPrice === undefined || q.minPrice <= q.maxPrice, {
+    message: 'Minimum price must not exceed maximum price',
+    path: ['minPrice'],
+  });
+
+export type SearchEventsQuery = z.infer<typeof searchEventsQuerySchema>;

@@ -7,6 +7,7 @@ import {
   addSeatsSchema,
   createEventSchema,
   listEventsQuerySchema,
+  searchEventsQuerySchema,
   updateEventSchema,
 } from '../validators/event.validators';
 
@@ -18,6 +19,7 @@ export function eventRoutes(events: EventController): Router {
   router.use(authenticate);
 
   router.get('/', validate(listEventsQuerySchema, 'query'), events.list);
+  router.get('/search', validate(searchEventsQuerySchema, 'query'), events.search);
   router.post('/', adminOnly, validate(createEventSchema), events.create);
   router.get('/:id', withId, events.getById);
   router.put('/:id', adminOnly, withId, validate(updateEventSchema), events.update);
