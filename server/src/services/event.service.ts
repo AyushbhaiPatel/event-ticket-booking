@@ -1,6 +1,7 @@
 import type { EventCategory, EventDocument } from '../models/event.model';
 import type { EventRepository } from '../repositories/event.repository';
 import { ConflictError, NotFoundError } from '../utils/errors';
+import { isDuplicateKeyError } from '../utils/mongo-errors';
 import type { CreateEventInput, UpdateEventInput } from '../validators/event.validators';
 
 export interface EventDto {
@@ -37,6 +38,13 @@ export const eventNotFound = () => new NotFoundError('Event not found', 'EVENT_N
 const duplicateCode = (code: string) =>
   new ConflictError(`An event with code "${code}" already exists`, 'DUPLICATE_EVENT_CODE');
 
+/** The pre-check can lose a race; the unique index is the final word on duplicate codes. */
+const rethrowDuplicate =
+  (code = '') =>
+  (error: unknown): never => {
+    throw isDuplicateKeyError(error) ? duplicateCode(code) : error;
+  };
+
 /** Event catalogue management. Times come from an injectable clock for testability. */
 export class EventService {
   constructor(
@@ -57,7 +65,8 @@ export class EventService {
 
   async create(input: CreateEventInput): Promise<EventDto> {
     if (await this.events.findByCode(input.code)) throw duplicateCode(input.code);
-    return toEventDto(await this.events.create(input));
+    const event = await this.events.create(input).catch(rethrowDuplicate(input.code));
+    return toEventDto(event);
   }
 
   async update(id: string, input: UpdateEventInput): Promise<EventDto> {
@@ -65,7 +74,7 @@ export class EventService {
       const holder = await this.events.findByCode(input.code);
       if (holder && holder.id !== id) throw duplicateCode(input.code);
     }
-    const event = await this.events.update(id, input);
+    const event = await this.events.update(id, input).catch(rethrowDuplicate(input.code));
     if (!event) throw eventNotFound();
     return toEventDto(event);
   }
