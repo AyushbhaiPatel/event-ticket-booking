@@ -3,7 +3,9 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { config } from './config/env';
+import { buildContainer } from './container';
 import { errorHandler, notFoundHandler } from './middleware/error-handler';
+import { apiRouter } from './routes';
 
 /** Builds the Express application. Kept free of side effects so tests can create it freely. */
 export function createApp(): Express {
@@ -16,9 +18,7 @@ export function createApp(): Express {
     app.use(morgan('dev'));
   }
 
-  app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok' });
-  });
+  app.use('/api', apiRouter(buildContainer()));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
