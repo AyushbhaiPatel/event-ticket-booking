@@ -1,5 +1,6 @@
 import type { FilterQuery } from 'mongoose';
 import type { Event, EventCategory, EventDocument } from '../models/event.model';
+import type { BookingRepository } from '../repositories/booking.repository';
 import type { EventRepository } from '../repositories/event.repository';
 import { ConflictError, NotFoundError } from '../utils/errors';
 import { isDuplicateKeyError } from '../utils/mongo-errors';
@@ -51,6 +52,7 @@ const rethrowDuplicate =
 export class EventService {
   constructor(
     private readonly events: EventRepository,
+    private readonly bookings: BookingRepository,
     private readonly now: () => Date = () => new Date(),
   ) {}
 
@@ -100,8 +102,10 @@ export class EventService {
     return toEventDto(event);
   }
 
+  /** Deletes an event and cancels its confirmed bookings so no tickets dangle. */
   async delete(id: string): Promise<void> {
     if (!(await this.events.delete(id))) throw eventNotFound();
+    await this.bookings.cancelAllForEvent(id, this.now());
   }
 
   async addSeats(id: string, seats: number): Promise<EventDto> {

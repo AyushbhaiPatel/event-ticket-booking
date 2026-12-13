@@ -28,6 +28,19 @@ export class EventRepository {
     return EventModel.findByIdAndDelete(id).exec();
   }
 
+  /**
+   * Atomically takes `tickets` seats from an event that has not started and still
+   * has enough seats. Returns null when any condition fails, so concurrent
+   * bookings can never push seatsAvailable below zero.
+   */
+  reserveSeats(id: string, tickets: number, now: Date): Promise<EventDocument | null> {
+    return EventModel.findOneAndUpdate(
+      { _id: id, dateTime: { $gt: now }, seatsAvailable: { $gte: tickets } },
+      { $inc: { seatsAvailable: -tickets } },
+      { new: true },
+    ).exec();
+  }
+
   incrementSeats(id: string, seats: number): Promise<EventDocument | null> {
     return EventModel.findByIdAndUpdate(id, { $inc: { seatsAvailable: seats } }, { new: true }).exec();
   }
