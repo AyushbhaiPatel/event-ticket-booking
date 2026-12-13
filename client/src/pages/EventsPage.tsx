@@ -35,7 +35,7 @@ export function EventsPage() {
 
   return (
     <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-purple-700 to-fuchsia-600 px-6 py-10 text-white shadow-xl shadow-indigo-500/20 sm:px-10">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-700 via-purple-700 to-fuchsia-600 px-6 py-10 pb-20 text-white shadow-xl shadow-indigo-500/20 sm:px-10">
         <div className="relative z-10 max-w-2xl">
           <p className="text-sm font-semibold uppercase tracking-widest text-indigo-200">Hi {user?.name?.split(' ')[0]} 👋</p>
           <h1 className="mt-2 text-3xl font-extrabold leading-tight sm:text-4xl">What are you seeing next?</h1>
@@ -45,7 +45,7 @@ export function EventsPage() {
         <div className="absolute -bottom-24 right-40 h-60 w-60 rounded-full bg-pink-400/30 blur-3xl" />
       </section>
 
-      <div className="-mt-14 px-2 sm:px-6">
+      <div className="relative z-10 -mt-20 px-2 sm:px-6">
         <EventFilters onSearch={setFilters} />
       </div>
 
